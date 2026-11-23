@@ -17,6 +17,7 @@ use DDD\Domain\Base\Repo\Argus\Utils\ArgusLoadingParameters;
 use DDD\Domain\Base\Entities\DefaultObject;
 use DDD\Domain\Base\Entities\LazyLoad\LazyLoadRepo;
 use DDD\Domain\Base\Entities\ParentChildrenTrait;
+use DDD\Infrastructure\Cache\Marshaller;
 use DDD\Infrastructure\Exceptions\BadRequestException;
 use DDD\Infrastructure\Exceptions\InternalErrorException;
 use DDD\Infrastructure\Exceptions\NotFoundException;
@@ -384,6 +385,25 @@ trait ArgusLoadTrait
     }
 
     /**
+     * A PHP-serialized cache value, rebuilt only when every class it names is one the cache may hold
+     * ({@see Marshaller::findAllowedClassNames()}: DDD, App, a few framework and PHP classes). A value naming any other
+     * class is a miss: whoever can write to the cache cannot make this process build objects of arbitrary classes.
+     * @param mixed $cacheObject
+     * @return mixed false on a miss
+     */
+    protected function unserializeCachedValue(mixed $cacheObject): mixed
+    {
+        if (!is_string($cacheObject)) {
+            return false;
+        }
+        $allowedClassNames = Marshaller::findAllowedClassNames($cacheObject);
+        if ($allowedClassNames === null) {
+            return false;
+        }
+        return unserialize($cacheObject, ['allowed_classes' => $allowedClassNames]);
+    }
+
+    /**
      * Populates current object from cache load
      * @param $cacheObject
      * @param $setNotExistingProperties
@@ -401,9 +421,7 @@ trait ArgusLoadTrait
         }
         $unserialized = $this->argusSettings->getSerializationMethod() == ArgusLoad::SERIALIZATION_METHOD_TO_OBJECT ? json_decode(
             $cacheObject
-        ) : unserialize(
-            $cacheObject
-        );
+        ) : $this->unserializeCachedValue($cacheObject);
         if (!$unserialized) {
             return;
         }

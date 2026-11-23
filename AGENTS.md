@@ -8,6 +8,15 @@ External API repository layer for the `mgamadeus/ddd` framework -- batched HTTP 
 
 > **This module follows all DDD Core conventions.** For base patterns, see `vendor/mgamadeus/ddd/AGENTS.md` and skills in `vendor/mgamadeus/ddd`.
 
+## Untrusted Input (mandatory)
+
+No byte or string from outside (uploads, URLs and their responses, third-party API bodies, model output, a client's
+claims about a file) is ever executed or interpreted as code. Use the helpers of `DDD\Infrastructure\Untrusted` in
+`mgamadeus/ddd` (`RasterImageDecoder`, `GuardedHttpFetchService`, `SafeXml`, `ContainedPath`, `IsolatedProcess`,
+`ArchiveInspector`, `UntrustedContentResponseDto`). Any other raw sink call needs an entry with its reason in
+`config/untrusted-sinks-allowlist.php`; `tests/UntrustedSinkScanTest.php` enforces it. Rule, helpers and traps: Core
+skill `ddd-untrusted-input-specialist`.
+
 ## Architecture
 
 ```

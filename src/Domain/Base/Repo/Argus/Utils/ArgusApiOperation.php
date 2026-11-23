@@ -145,6 +145,8 @@ class ArgusApiOperation
      * Returns endpoint with path parameters applied, e.g.
      * POST:/rc-business-listings/listings/{directoryName} and path patameters  ['path' => ['directoryName' => 'google']]
      * results in POST:/rc-business-listings/listings/google
+     * Each value is percent-encoded as ONE path segment (`/`, `?`, `#`, `..` cannot change the endpoint); a value that
+     * is already encoded is not encoded twice.
      * @param string $endpoint
      * @param array $payload
      * @return array|string|string[]
@@ -155,9 +157,19 @@ class ArgusApiOperation
             return $endpoint;
         }
         foreach ($payload['path'] as $pathParamterName => $pathParamterValue) {
-            $endpoint = str_replace("{{$pathParamterName}}", $pathParamterValue, $endpoint);
+            $endpoint = str_replace("{{$pathParamterName}}", static::encodePathParameterValue((string)$pathParamterValue), $endpoint);
         }
         return $endpoint;
+    }
+
+    /**
+     * @param string $pathParameterValue raw or already percent-encoded
+     * @return string the value as one encoded path segment
+     */
+    public static function encodePathParameterValue(string $pathParameterValue): string
+    {
+        $encodedValue = rawurlencode(rawurldecode($pathParameterValue));
+        return $encodedValue === '..' || $encodedValue === '.' ? str_replace('.', '%2E', $encodedValue) : $encodedValue;
     }
 
     /**
