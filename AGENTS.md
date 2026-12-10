@@ -2,7 +2,7 @@
 
 External API repository layer for the `mgamadeus/ddd` framework -- batched HTTP calls with multi-tier caching.
 
-**Package:** `mgamadeus/ddd-argus` (v1.3.x)
+**Package:** `mgamadeus/ddd-argus` (v2.x)
 **Namespace:** `DDD\`
 **Depends on:** `mgamadeus/ddd` (^4.0)
 
