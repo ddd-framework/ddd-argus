@@ -4,7 +4,7 @@ External API repository layer for the `mgamadeus/ddd` framework -- batched HTTP 
 
 **Package:** `mgamadeus/ddd-argus` (v1.3.x)
 **Namespace:** `DDD\`
-**Depends on:** `mgamadeus/ddd` (^3.14.3)
+**Depends on:** `mgamadeus/ddd` (^4.0)
 
 > **This module follows all DDD Core conventions.** For base patterns, see `vendor/mgamadeus/ddd/AGENTS.md` and skills in `vendor/mgamadeus/ddd`.
 
@@ -101,15 +101,17 @@ Entity.lazyLoad()
 
 **Path parameters:** `{id}` in endpoints auto-replaced from payload's `path` array
 
-**Configuration:** `Base.Repo.argus` in the application config first (`microservices.baseUrl`, `requestSettings`,
-`auth`, `appendDebugFlags`, `trackingHeader`), the environment only as fallback; a call's own headers win over the
+**Configuration:** `Base.Repo.argus` in the application config (`microservices.baseUrl`, `requestSettings`,
+`defaultTimeoutSeconds`, `auth`, `appendDebugFlags`, `trackingHeader`, `gateways`); no setting is read from the
+environment, only the base URL falls back to env `PLATFORM_ARGUS_API_URL`; a call's own headers win over the
 configured ones. Every endpoint carries its request method (`GET:/path`); one without is rejected before the batch
 is sent.
 
-**Auth:** with `auth` on (default), attaches the Bearer token of the `CLI_DEFAULT_ACCOUNT_ID_FOR_CLI_OPERATIONS`
-account to every call without its own `Authorization`
+**Auth:** with `auth` on (default), attaches the Bearer token of the account named by the Core setting
+`Common.Cli.defaultAccountIdForCliOperations` to every call without its own `Authorization`
 
-**Timeouts:** `#[ArgusLoad(timeout:)]`, else the class constant `DEFAULT_ARGUS_TIMEOUT`, else 0 (none)
+**Timeouts:** `#[ArgusLoad(timeout:)]`, else the class constant `DEFAULT_ARGUS_TIMEOUT`, else the batch's timeout, else
+the setting `defaultTimeoutSeconds` (default 0 = none)
 
 **Failures:** settle mode `ArgusSettings::$keepFulfilledCallsWhenOneIsRejected`; per-operation `responseStatusCode`,
 `responseHeaders`, `rejectionReason`; `rejectionReasonForNon2xxAnswer()` + `postProcessLoadResponse(cacheFailure: false)`
@@ -124,10 +126,11 @@ keep a failure out of the cache
 ## Environment Variables
 
 ```env
-ARGUS_API_ENDPOINT=https://...                    # Base URL when the config has none
-CLI_DEFAULT_ACCOUNT_ID_FOR_CLI_OPERATIONS=1       # Required: SUPER_ADMIN account for auth
-ARGUS_REQUEST_SETTINGS='{"headers":{}}'           # Optional: override default HTTP settings
+PLATFORM_ARGUS_API_URL=https://...                # Base URL when the config has no microservices.baseUrl
 ```
+
+Request settings and the default timeout are settings in `Base.Repo.argus`; the default CLI account is the Core setting
+`Common.Cli.defaultAccountIdForCliOperations`. A gateway token lives in the variable its `tokenEnvName` names.
 
 ## Contributing: versions and commit messages
 

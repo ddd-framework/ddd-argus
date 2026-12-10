@@ -21,13 +21,15 @@ Argus provides a repository pattern for external HTTP APIs, sitting alongside th
 
 ## Configuration
 
-The application config `config/app/Base/Repo/argus.php` (`Base.Repo.argus`) comes first; the environment variables
-below are the fallback where the config has no value.
+The application config `config/app/Base/Repo/argus.php` (`Base.Repo.argus`) holds every setting; no setting is read
+from the environment. The environment holds only the base URL (a platform value, when the config names none) and the
+gateway tokens (secrets).
 
 ```php
 return [
     'microservices' => ['baseUrl' => 'https://your-api-host.com'],   // base URL of relative endpoints
     'requestSettings' => ['headers' => ['x-api-key' => 'your-key']],  // merged over the built-in defaults
+    'defaultTimeoutSeconds' => 300, // HTTP timeout of a call whose Argus class and batch set none (default 0 = none)
     'auth' => true,                 // bearer token of the default CLI account on calls without own Authorization
     'appendDebugFlags' => false,    // append debug=1&errors_as_json=1 to every URL (default: APP_DEBUG)
     'trackingHeader' => 'rc-tracking', // name of the tracking header; '' sends none
@@ -35,7 +37,7 @@ return [
         'secure' => [
             'origin' => 'https://gateway.example.com',   // scheme and host (and port)
             'tokenHeader' => 'X-Gateway-Token',
-            'tokenEnvName' => 'ARGUS_GATEWAY_TOKEN',     // the token itself stays in the environment
+            'tokenEnvName' => 'PLATFORM_ARGUS_GATEWAY_TOKEN', // the token itself stays in the environment
         ],
     ],
 ];
@@ -43,8 +45,9 @@ return [
 
 | Key | Default |
 |---|---|
-| `microservices.baseUrl` | env `ARGUS_API_ENDPOINT` |
-| `requestSettings` | env `ARGUS_REQUEST_SETTINGS` (JSON), else the built-in defaults |
+| `microservices.baseUrl` | env `PLATFORM_ARGUS_API_URL` |
+| `requestSettings` | the built-in defaults (`ArgusApiOperations::DEFAULT_REQUEST_SETTINGS`) |
+| `defaultTimeoutSeconds` | `0` (no timeout) |
 | `auth` | `true` |
 | `appendDebugFlags` | env `APP_DEBUG` |
 | `trackingHeader` | `rc-tracking` |
@@ -53,27 +56,23 @@ return [
 Headers: the configured headers first, a call's own `headers` over them (a call's `Content-Type`, `x-api-key`,
 `Authorization`, `Accept-Language` win).
 
+Timeout of a call: `#[ArgusLoad(timeout:)]`, else the class constant `DEFAULT_ARGUS_TIMEOUT`, else the timeout the
+batch was run with, else `defaultTimeoutSeconds`.
+
 Every endpoint carries its request method: `GET:/path`, `POST:https://third-party.example/v1`. An endpoint without
 one is rejected with an `InvalidArgumentException` before any request of the batch is sent.
 
 ## Environment Variables
 
-### Required (without config)
-
 ```env
-# Base URL for the Argus batch API gateway
-ARGUS_API_ENDPOINT="https://your-api-host.com/api/batch/"
+# Base URL of relative endpoints when the config has no microservices.baseUrl (platform value)
+PLATFORM_ARGUS_API_URL="https://your-api-host.com/api/batch/"
 ```
 
-### Optional
+A gateway token lives in the variable its `tokenEnvName` names. Request settings and the default timeout are settings
+in `Base.Repo.argus`, never env variables.
 
-```env
-# JSON override for default HTTP request settings (headers, timeout)
-# Only specify keys you want to override — they merge with defaults
-ARGUS_REQUEST_SETTINGS='{"headers":{"x-api-key":"your-custom-key"},"timeout":300}'
-```
-
-**Default request settings** (built into `ArgusApiOperations::getRequestSettings()`):
+**Default request settings** (`ArgusApiOperations::DEFAULT_REQUEST_SETTINGS`; only `headers` reach a call):
 
 ```json
 {
@@ -148,11 +147,11 @@ class ArgusMyEntity extends MyEntity
 
 ## Authentication
 
-With `auth` on (the default), Argus authenticates outgoing API calls using a bearer token. The token is generated for the account specified by:
+With `auth` on (the default), Argus authenticates outgoing API calls using a bearer token. The token is generated for the account named by the Core setting `Common.Cli.defaultAccountIdForCliOperations`:
 
-```env
-# Account ID used for CLI and Argus batch operations (must have ADMIN or SUPERADMIN role)
-CLI_DEFAULT_ACCOUNT_ID_FOR_CLI_OPERATIONS=1
+```php
+// config/app/Common/Cli.php — the account used for CLI and Argus batch operations (ADMIN or SUPERADMIN role)
+return ['defaultAccountIdForCliOperations' => 1];
 ```
 
 The `ArgusApiOperations` class fetches a refresh token for this account via `AuthService`, exchanges it for an access token, and attaches it as `Authorization: Bearer <token>` to every outgoing request that does not send an `Authorization` of
@@ -216,7 +215,7 @@ security:
         - { path: ^/api/batch, roles: ROLE_SUPER_ADMIN }
 ```
 
-The key line is `{ path: ^/api/batch, roles: ROLE_SUPER_ADMIN }` — this ensures that only the account specified by `CLI_DEFAULT_ACCOUNT_ID_FOR_CLI_OPERATIONS` (which must have SUPER_ADMIN role) can invoke batch operations. The bearer token is attached automatically by `ArgusApiOperations`.
+The key line is `{ path: ^/api/batch, roles: ROLE_SUPER_ADMIN }` — this ensures that only the account named by `Common.Cli.defaultAccountIdForCliOperations` (which must have SUPER_ADMIN role) can invoke batch operations. The bearer token is attached automatically by `ArgusApiOperations`.
 
 ## Architecture
 

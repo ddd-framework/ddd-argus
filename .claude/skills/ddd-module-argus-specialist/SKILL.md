@@ -1,6 +1,6 @@
 ---
 name: ddd-module-argus-specialist
-description: "Create and use Argus external API repositories (ddd-argus): batched HTTP calls, multi-tier caching, CRUD, entity conversion. Covers the ArgusLoad attribute, Base.Repo.argus config (baseUrl, requestSettings, auth, appendDebugFlags, trackingHeader, origin-scoped gateway tokens; env fallback), header order (call headers win), METHOD-prefixed endpoints (others rejected before sending), timeouts (attribute, DEFAULT_ARGUS_TIMEOUT), cache TTLs, settle mode, per-operation status and headers, keeping non-2xx answers out of the cache, OpenAI response envelopes, external calls to foreign hosts (no app headers, tracking or bearer), private transport, duplicate questions, split execution, call journal, ArgusCacheInFlightComputation, ArgusTransportRecording, the worker reset. Use when integrating an external API via Argus, configuring its base URL, headers or a gateway token, a load hangs without timeout, a failed answer got cached, one failed call fails the batch, or recording and replaying Argus calls."
+description: "Create and use Argus external API repositories (ddd-argus): batched HTTP calls, caching, CRUD, entity conversion. Covers the ArgusLoad attribute, Base.Repo.argus config (baseUrl or env PLATFORM_ARGUS_API_URL, requestSettings, defaultTimeoutSeconds, auth, appendDebugFlags, trackingHeader, origin-scoped gateway tokens), header order (call headers win), METHOD-prefixed endpoints (others rejected before sending), timeouts (attribute, DEFAULT_ARGUS_TIMEOUT), cache TTLs, settle mode, per-operation status and headers, keeping non-2xx answers out of the cache, OpenAI response envelopes, external calls to foreign hosts (no app headers), private transport, duplicate questions, split execution, call journal, ArgusCacheInFlightComputation, ArgusTransportRecording, the worker reset. Use when integrating an external API via Argus, configuring its base URL, headers or a gateway token, a load hangs without timeout, a failed answer got cached, one failed call fails the batch, or recording and replaying Argus calls."
 metadata:
   author: mgamadeus
   version: "1.6.0"
@@ -74,13 +74,14 @@ class ArgusMyEntity extends MyEntity
 
 ## Configuration
 
-`config/app/Base/Repo/argus.php` (`Base.Repo.argus`) first, the environment only where the config has no value:
+`config/app/Base/Repo/argus.php` (`Base.Repo.argus`); no setting is read from the environment:
 
 | Key | Meaning | Default |
 |---|---|---|
-| `microservices.baseUrl` | base URL of relative endpoints | env `ARGUS_API_ENDPOINT` |
-| `requestSettings` | request options (`headers`, …), merged over the built-in defaults | env `ARGUS_REQUEST_SETTINGS` (JSON) |
-| `auth` | bearer token of `CLI_DEFAULT_ACCOUNT_ID_FOR_CLI_OPERATIONS` on calls without own `Authorization` | `true` |
+| `microservices.baseUrl` | base URL of relative endpoints | env `PLATFORM_ARGUS_API_URL` (`ArgusApiOperations::BASE_URL_ENV_NAME`, platform value) |
+| `requestSettings` | request options (`headers`, …), merged over `ArgusApiOperations::DEFAULT_REQUEST_SETTINGS` | built-in headers |
+| `defaultTimeoutSeconds` | HTTP timeout of a call whose class and batch set none | `0` = none (`ArgusApiOperations::DEFAULT_TIMEOUT_SECONDS`) |
+| `auth` | bearer token of the account `Common.Cli.defaultAccountIdForCliOperations` on calls without own `Authorization` | `true` |
 | `appendDebugFlags` | `debug=1&errors_as_json=1` on every URL | env `APP_DEBUG` |
 | `trackingHeader` | header with account id, request uid, call stack; `''` sends none | `rc-tracking` |
 | `gateways` | name => `origin`, `tokenHeader`, `tokenEnvName`: a token header only for calls of that origin | none |
@@ -217,8 +218,8 @@ Each has a corresponding `get{Operation}Payload()` method to override.
 ## Timeouts, failures, status
 
 - **Timeout:** `#[ArgusLoad(timeout: 30)]` reaches the HTTP client. Without it a class constant
-  `public const int DEFAULT_ARGUS_TIMEOUT = 300;` on the repo class or a trait it uses applies; without both the
-  timeout is 0 = wait forever. Every instance works on its own copy of the attribute (changing
+  `public const int DEFAULT_ARGUS_TIMEOUT = 300;` on the repo class or a trait it uses applies, then the batch's timeout,
+  then the setting `Base.Repo.argus.defaultTimeoutSeconds`; without any the timeout is 0 = wait forever. Every instance works on its own copy of the attribute (changing
   `getArgusSettings()->argusLoad` on one instance does not change others).
 - **Per operation:** `$apiOperation->responseStatusCode`, `->responseHeaders`, `->rejectionReason` in
   `handleLoadResponse()`.

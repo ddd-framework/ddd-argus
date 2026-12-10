@@ -37,12 +37,13 @@ use Throwable;
  * and hands every answer to the operation(s) it belongs to. A per-batch object created with `new` — never a container
  * service, since two loads must never share one batch.
  *
- * Configuration (`Base.Repo.argus` in the application config; the environment only where the config has no value):
+ * Configuration (`Base.Repo.argus` in the application config; no setting is read from the environment):
  *
  * | Key | Meaning | Default |
  * |---|---|---|
- * | `microservices.baseUrl` | base URL for relative endpoints | env `ARGUS_API_ENDPOINT` |
- * | `requestSettings` | request options, e.g. `headers` (merged over the built-in defaults) | env `ARGUS_REQUEST_SETTINGS` (JSON) |
+ * | `microservices.baseUrl` | base URL for relative endpoints | env `PLATFORM_ARGUS_API_URL` ({@see BASE_URL_ENV_NAME}) |
+ * | `requestSettings` | request options, e.g. `headers` (merged over the built-in defaults) | {@see DEFAULT_REQUEST_SETTINGS} |
+ * | `defaultTimeoutSeconds` | HTTP timeout of a call whose Argus class and batch set none; 0 = none | 0 |
  * | `auth` | send `Authorization: Bearer` of the default CLI account on every call that carries no own `Authorization` | true |
  * | `appendDebugFlags` | append `debug=1&errors_as_json=1` to every URL | env `APP_DEBUG` |
  * | `trackingHeader` | header carrying account id, request uid and call stack; `''` sends none | `rc-tracking` |
@@ -66,6 +67,27 @@ class ArgusApiOperations
 
     /** @var string The pattern an endpoint must match: the request method, a colon and the URL or path */
     public const string ENDPOINT_WITH_REQUEST_METHOD_PATTERN = '/^(?P<method>(GET|PUT|POST|DELETE|PATCH)):(?P<url>\S+)/';
+
+    /** @var string The env variable (platform value) of the base URL when the config has no `microservices.baseUrl` */
+    public const string BASE_URL_ENV_NAME = 'PLATFORM_ARGUS_API_URL';
+
+    /** @var array The request options every call starts from; the config `requestSettings` is merged over them key by key */
+    public const array DEFAULT_REQUEST_SETTINGS = [
+        'headers' => [
+            'Connection' => 'Keep-Alive',
+            'Keep-Alive' => '600',
+            'Accept-Charset' => 'ISO-8859-1,UTF-8;q=0.7,*;q=0.7',
+            'Accept-Language' => 'de,en;q=0.7,en-us;q=0.3',
+            'Accept' => '*/*',
+            'Content-Type' => 'application/json',
+            'x-api-key' => 'apps-symfony'
+        ],
+        'http_errors' => false,
+        'timeout' => 600
+    ];
+
+    /** @var float The HTTP timeout (seconds) of a call without its own when the config has no `defaultTimeoutSeconds`; 0 = none */
+    public const float DEFAULT_TIMEOUT_SECONDS = 0;
 
     /** @var string The tracking header sent when the config names none */
     public const string DEFAULT_TRACKING_HEADER = 'rc-tracking';
@@ -647,6 +669,7 @@ class ArgusApiOperations
         $microserviceBaseUrl = self::getMicroserviceBaseUrl();
         $appendDebugFlags = self::isAppendingDebugFlags();
         $trackingHeader = self::getTrackingHeader();
+        $defaultTimeoutSeconds = static::getDefaultTimeoutSeconds();
         $accessToken = static::isSendingBearerTokenOfDefaultAccount() ? static::createBearerTokenOfDefaultAccount() : null;
         $argusApiCallsInFlight = new ArgusApiCallsInFlight();
         $argusApiCallsInFlight->endpointToIdDelimiter = self::ENDPOINT_TO_ID_DELIMITER;
@@ -705,8 +728,11 @@ class ArgusApiOperations
                         $parametersAndCallId['body'] = $encodedBody;
                     }
                 }
-                // the call's own timeout when its Argus class declares one, else the batch's
+                // the call's own timeout when its Argus class declares one, else the batch's, else the configured default
                 $callTimeout = $this->findTimeoutOfCall($callId, $timeout);
+                if ($callTimeout <= 0) {
+                    $callTimeout = $defaultTimeoutSeconds;
+                }
                 $parametersAndCallId['timeout'] = $callTimeout;
                 // the configured headers first, the call's own headers over them
                 // an external call keeps only the configured Content-Type and Accept: an application's headers (an API
@@ -1112,50 +1138,42 @@ class ArgusApiOperations
         return is_array($argusConfig) ? $argusConfig : [];
     }
 
-    /** The base URL relative endpoints are sent to: config `microservices.baseUrl`, else env `ARGUS_API_ENDPOINT` */
+    /** The base URL relative endpoints are sent to: config `microservices.baseUrl`, else env {@see BASE_URL_ENV_NAME} */
     public static function getMicroserviceBaseUrl(): ?string
     {
         $configuredBaseUrl = self::getArgusConfig()['microservices']['baseUrl'] ?? null;
         if (is_string($configuredBaseUrl) && $configuredBaseUrl !== '') {
             return $configuredBaseUrl;
         }
-        $environmentBaseUrl = Config::getEnv('ARGUS_API_ENDPOINT');
+        $environmentBaseUrl = Config::getEnv(static::BASE_URL_ENV_NAME);
         return is_string($environmentBaseUrl) && $environmentBaseUrl !== '' ? $environmentBaseUrl : null;
     }
 
     /**
-     * Returns request settings for Argus API calls: the built-in defaults, replaced by config `requestSettings`, or —
-     * without that config — by env `ARGUS_REQUEST_SETTINGS` (JSON).
+     * Returns request settings for Argus API calls: {@see DEFAULT_REQUEST_SETTINGS} with the config `requestSettings`
+     * merged over them key by key.
      */
     protected static function getRequestSettings(): array
     {
-        $defaults = [
-            'headers' => [
-                'Connection' => 'Keep-Alive',
-                'Keep-Alive' => '600',
-                'Accept-Charset' => 'ISO-8859-1,UTF-8;q=0.7,*;q=0.7',
-                'Accept-Language' => 'de,en;q=0.7,en-us;q=0.3',
-                'Accept' => '*/*',
-                'Content-Type' => 'application/json',
-                'x-api-key' => 'apps-symfony'
-            ],
-            'http_errors' => false,
-            'timeout' => 600
-        ];
-
         $configuredRequestSettings = self::getArgusConfig()['requestSettings'] ?? null;
         if (is_array($configuredRequestSettings)) {
-            return array_replace_recursive($defaults, $configuredRequestSettings);
+            return array_replace_recursive(static::DEFAULT_REQUEST_SETTINGS, $configuredRequestSettings);
         }
-        $envOverride = Config::getEnv('ARGUS_REQUEST_SETTINGS');
-        if ($envOverride && is_string($envOverride)) {
-            $decoded = json_decode($envOverride, true);
-            if (is_array($decoded)) {
-                $defaults = array_replace_recursive($defaults, $decoded);
-            }
-        }
+        return static::DEFAULT_REQUEST_SETTINGS;
+    }
 
-        return $defaults;
+    /**
+     * The HTTP timeout (seconds) of a call whose Argus class and batch set none: config `defaultTimeoutSeconds`, default
+     * {@see DEFAULT_TIMEOUT_SECONDS}; 0 = none
+     */
+    protected static function getDefaultTimeoutSeconds(): float
+    {
+        $defaultTimeoutSeconds = self::getArgusConfig()['defaultTimeoutSeconds'] ?? null;
+        if (is_int($defaultTimeoutSeconds) || is_float($defaultTimeoutSeconds)
+            || (is_string($defaultTimeoutSeconds) && is_numeric($defaultTimeoutSeconds))) {
+            return max(0.0, (float)$defaultTimeoutSeconds);
+        }
+        return static::DEFAULT_TIMEOUT_SECONDS;
     }
 
     /** Whether every call gets the default CLI account's bearer token: config `auth`, default true */

@@ -1,0 +1,13 @@
+{
+    "$schema": "https://raw.githubusercontent.com/ddd-framework/ddd/main/tools/Renames/renames.schema.json",
+    "format": 1,
+    "package": "mgamadeus/ddd-argus",
+    "renames": [
+        {
+            "version": "2.0.0",
+            "kind": "envVar",
+            "old": "ARGUS_API_ENDPOINT",
+            "new": "PLATFORM_ARGUS_API_URL"
+        }
+    ]
+}

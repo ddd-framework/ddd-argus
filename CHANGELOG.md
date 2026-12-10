@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+**BREAKING: major release 2.0.0.** Requires `mgamadeus/ddd` ^4.0 (its env names and settings standard). Old env names
+are not read beside the new ones: no alias, no fallback. The rename ships in `renames.json`.
+
+| Old | New |
+|---|---|
+| `ARGUS_API_ENDPOINT` | `PLATFORM_ARGUS_API_URL` (base URL when `Base.Repo.argus.microservices.baseUrl` is not set) |
+| `ARGUS_REQUEST_SETTINGS` (JSON) | no env variable: the setting `Base.Repo.argus.requestSettings` |
+| `ARGUS_TIMEOUT` | no env variable: the new setting `Base.Repo.argus.defaultTimeoutSeconds` |
+
+- **Settings are no longer read from the environment.** `ARGUS_REQUEST_SETTINGS` is gone; its value goes into
+  `requestSettings` of `config/app/Base/Repo/argus.php` (merged over `ArgusApiOperations::DEFAULT_REQUEST_SETTINGS`
+  as before). ddd-argus never read an `ARGUS_TIMEOUT` variable; a host that kept one moves its value to
+  `defaultTimeoutSeconds`.
+- **Added (`defaultTimeoutSeconds`):** the HTTP timeout in seconds of a call whose Argus class (`#[ArgusLoad(timeout:)]`,
+  `DEFAULT_ARGUS_TIMEOUT`) and batch set none. Default `0` = no timeout, as before.
+- **Added:** `ArgusApiOperations::BASE_URL_ENV_NAME`, `DEFAULT_REQUEST_SETTINGS`, `DEFAULT_TIMEOUT_SECONDS`.
+- **Host steps:** rename the env variable and its secret-manager entry (`vendor/bin/ddd-renames` finds and rewrites it);
+  move a value of `ARGUS_REQUEST_SETTINGS` / `ARGUS_TIMEOUT` into `Base.Repo.argus`; the default CLI account of `auth`
+  is Core's setting `Common.Cli.defaultAccountIdForCliOperations` (Core 4.0 no longer reads
+  `CLI_DEFAULT_ACCOUNT_ID_FOR_CLI_OPERATIONS`). Gateway token variables keep the name their `tokenEnvName` gives them.
+
 ## 1.6.0
 
 - `ArgusTransportRecording::$playedAnswerTranslator` takes an `ArgusTransportRecordingPlayedAnswerTranslatorInterface`

@@ -132,6 +132,75 @@ class ArgusApiOperationsTransportTest extends TestCase
         self::assertSame(7.5, $argusApiOperations->sentRequests[0]['options']['timeout']);
     }
 
+    public function testWithoutAConfiguredBaseUrlThePlatformEnvVariableIsTheBaseUrl(): void
+    {
+        $argusConfig = self::ARGUS_CONFIG;
+        unset($argusConfig['microservices']);
+        ArgusConfigOverride::apply($argusConfig);
+        $_ENV[ArgusApiOperations::BASE_URL_ENV_NAME] = 'https://platform-gateway.example.test/';
+        $_ENV['ARGUS_API_ENDPOINT'] = 'https://legacy-gateway.example.test/';
+        try {
+            $argusApiOperations = new TransportCapturingArgusApiOperations(new Response(200, [], '{}'));
+            $this->addOperation($argusApiOperations, 'call-1', 'GET:/service/items');
+
+            $argusApiOperations->execute();
+
+            self::assertSame('PLATFORM_ARGUS_API_URL', ArgusApiOperations::BASE_URL_ENV_NAME);
+            self::assertSame('https://platform-gateway.example.test/service/items', (string)$this->sentRequest($argusApiOperations)->getUri());
+        } finally {
+            unset($_ENV[ArgusApiOperations::BASE_URL_ENV_NAME], $_ENV['ARGUS_API_ENDPOINT']);
+        }
+    }
+
+    public function testRequestSettingsAreNeverReadFromTheEnvironment(): void
+    {
+        $argusConfig = self::ARGUS_CONFIG;
+        unset($argusConfig['requestSettings']);
+        ArgusConfigOverride::apply($argusConfig);
+        $_ENV['ARGUS_REQUEST_SETTINGS'] = '{"headers":{"x-api-key":"env-key"}}';
+        try {
+            $argusApiOperations = new TransportCapturingArgusApiOperations(new Response(200, [], '{}'));
+            $this->addOperation($argusApiOperations, 'call-1', 'GET:/service/items');
+
+            $argusApiOperations->execute();
+
+            self::assertSame(
+                ArgusApiOperations::DEFAULT_REQUEST_SETTINGS['headers']['x-api-key'],
+                $this->sentRequest($argusApiOperations)->getHeaderLine('x-api-key')
+            );
+        } finally {
+            unset($_ENV['ARGUS_REQUEST_SETTINGS']);
+        }
+    }
+
+    public function testWithoutAnyTimeoutTheCallWaitsWithoutLimit(): void
+    {
+        $argusApiOperations = new TransportCapturingArgusApiOperations(new Response(200, [], '{}'));
+        $this->addOperation($argusApiOperations, 'call-1', 'GET:/service/items');
+
+        $argusApiOperations->execute();
+
+        self::assertEquals(0, $argusApiOperations->sentRequests[0]['options']['timeout']);
+    }
+
+    public function testTheConfiguredDefaultTimeoutAppliesToACallWithoutItsOwn(): void
+    {
+        ArgusConfigOverride::apply(['defaultTimeoutSeconds' => 45] + self::ARGUS_CONFIG);
+        $argusApiOperations = new TransportCapturingArgusApiOperations(new Response(200, [], '{}'), new Response(200, [], '{}'));
+        $this->addOperation($argusApiOperations, 'call-1', 'GET:/service/items');
+
+        $argusApiOperations->execute();
+
+        self::assertSame(45.0, $argusApiOperations->sentRequests[0]['options']['timeout']);
+
+        $argusApiOperationsWithBatchTimeout = new TransportCapturingArgusApiOperations(new Response(200, [], '{}'));
+        $this->addOperation($argusApiOperationsWithBatchTimeout, 'call-2', 'GET:/service/items');
+
+        $argusApiOperationsWithBatchTimeout->execute(timeout: 7.5);
+
+        self::assertSame(7.5, $argusApiOperationsWithBatchTimeout->sentRequests[0]['options']['timeout']);
+    }
+
     public function testAnEndpointWithoutRequestMethodRejectsTheBatchBeforeAnyRequestIsSent(): void
     {
         $argusApiOperations = new TransportCapturingArgusApiOperations(new Response(200, [], '{}'), new Response(200, [], '{}'));
