@@ -22,12 +22,12 @@ Argus provides a repository pattern for external HTTP APIs, sitting alongside th
 ## Configuration
 
 The application config `config/app/Base/Repo/argus.php` (`Base.Repo.argus`) holds every setting; no setting is read
-from the environment. The environment holds only the base URL (a platform value, when the config names none) and the
-gateway tokens (secrets).
+from the environment. The environment holds only the base URL (a platform value set per deployment, which wins over
+the committed `microservices.baseUrl`) and the gateway tokens (secrets).
 
 ```php
 return [
-    'microservices' => ['baseUrl' => 'https://your-api-host.com'],   // base URL of relative endpoints
+    'microservices' => ['baseUrl' => 'https://your-api-host.com'],   // default base URL; env PLATFORM_ARGUS_API_URL wins
     'requestSettings' => ['headers' => ['x-api-key' => 'your-key']],  // merged over the built-in defaults
     'defaultTimeoutSeconds' => 300, // HTTP timeout of a call whose Argus class and batch set none (default 0 = none)
     'auth' => true,                 // bearer token of the default CLI account on calls without own Authorization
@@ -45,7 +45,7 @@ return [
 
 | Key | Default |
 |---|---|
-| `microservices.baseUrl` | env `PLATFORM_ARGUS_API_URL` |
+| `microservices.baseUrl` | none; env `PLATFORM_ARGUS_API_URL` wins over it when set |
 | `requestSettings` | the built-in defaults (`ArgusApiOperations::DEFAULT_REQUEST_SETTINGS`) |
 | `defaultTimeoutSeconds` | `0` (no timeout) |
 | `auth` | `true` |
@@ -65,7 +65,7 @@ one is rejected with an `InvalidArgumentException` before any request of the bat
 ## Environment Variables
 
 ```env
-# Base URL of relative endpoints when the config has no microservices.baseUrl (platform value)
+# Base URL of relative endpoints (platform value, set per deployment); wins over microservices.baseUrl
 PLATFORM_ARGUS_API_URL="https://your-api-host.com/api/batch/"
 ```
 
@@ -487,4 +487,4 @@ Every outgoing Argus request includes a tracking header (`rc-tracking`, configur
 
 ## Also provides
 
-- `BatchRequestDto` / `BatchResponseDto` — base DTOs for batch API controllers (used by other modules)
+- `BatchRequestDto` / `BatchReponseDto` — base DTOs for batch API controllers (used by other modules)

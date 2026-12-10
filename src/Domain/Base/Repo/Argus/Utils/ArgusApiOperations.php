@@ -41,7 +41,7 @@ use Throwable;
  *
  * | Key | Meaning | Default |
  * |---|---|---|
- * | `microservices.baseUrl` | base URL for relative endpoints | env `PLATFORM_ARGUS_API_URL` ({@see BASE_URL_ENV_NAME}) |
+ * | `microservices.baseUrl` | base URL for relative endpoints when env `PLATFORM_ARGUS_API_URL` ({@see BASE_URL_ENV_NAME}) is unset | none |
  * | `requestSettings` | request options, e.g. `headers` (merged over the built-in defaults) | {@see DEFAULT_REQUEST_SETTINGS} |
  * | `defaultTimeoutSeconds` | HTTP timeout of a call whose Argus class and batch set none; 0 = none | 0 |
  * | `auth` | send `Authorization: Bearer` of the default CLI account on every call that carries no own `Authorization` | true |
@@ -68,7 +68,7 @@ class ArgusApiOperations
     /** @var string The pattern an endpoint must match: the request method, a colon and the URL or path */
     public const string ENDPOINT_WITH_REQUEST_METHOD_PATTERN = '/^(?P<method>(GET|PUT|POST|DELETE|PATCH)):(?P<url>\S+)/';
 
-    /** @var string The env variable (platform value) of the base URL when the config has no `microservices.baseUrl` */
+    /** @var string The env variable (platform value) of the base URL; it wins over the config `microservices.baseUrl` */
     public const string BASE_URL_ENV_NAME = 'PLATFORM_ARGUS_API_URL';
 
     /** @var array The request options every call starts from; the config `requestSettings` is merged over them key by key */
@@ -1138,15 +1138,18 @@ class ArgusApiOperations
         return is_array($argusConfig) ? $argusConfig : [];
     }
 
-    /** The base URL relative endpoints are sent to: config `microservices.baseUrl`, else env {@see BASE_URL_ENV_NAME} */
+    /**
+     * The base URL relative endpoints are sent to: env {@see BASE_URL_ENV_NAME} (a platform value, set per deployment),
+     * else the committed config `microservices.baseUrl` as the default; an empty env value counts as unset
+     */
     public static function getMicroserviceBaseUrl(): ?string
     {
-        $configuredBaseUrl = self::getArgusConfig()['microservices']['baseUrl'] ?? null;
-        if (is_string($configuredBaseUrl) && $configuredBaseUrl !== '') {
-            return $configuredBaseUrl;
-        }
         $environmentBaseUrl = Config::getEnv(static::BASE_URL_ENV_NAME);
-        return is_string($environmentBaseUrl) && $environmentBaseUrl !== '' ? $environmentBaseUrl : null;
+        if (is_string($environmentBaseUrl) && $environmentBaseUrl !== '') {
+            return $environmentBaseUrl;
+        }
+        $configuredBaseUrl = self::getArgusConfig()['microservices']['baseUrl'] ?? null;
+        return is_string($configuredBaseUrl) && $configuredBaseUrl !== '' ? $configuredBaseUrl : null;
     }
 
     /**

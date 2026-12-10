@@ -103,7 +103,7 @@ Entity.lazyLoad()
 
 **Configuration:** `Base.Repo.argus` in the application config (`microservices.baseUrl`, `requestSettings`,
 `defaultTimeoutSeconds`, `auth`, `appendDebugFlags`, `trackingHeader`, `gateways`); no setting is read from the
-environment, only the base URL falls back to env `PLATFORM_ARGUS_API_URL`; a call's own headers win over the
+environment; env `PLATFORM_ARGUS_API_URL` (platform value) wins over the committed base URL; a call's own headers win over the
 configured ones. Every endpoint carries its request method (`GET:/path`); one without is rejected before the batch
 is sent.
 
@@ -126,7 +126,7 @@ keep a failure out of the cache
 ## Environment Variables
 
 ```env
-PLATFORM_ARGUS_API_URL=https://...                # Base URL when the config has no microservices.baseUrl
+PLATFORM_ARGUS_API_URL=https://...                # Base URL; wins over the committed microservices.baseUrl
 ```
 
 Request settings and the default timeout are settings in `Base.Repo.argus`; the default CLI account is the Core setting

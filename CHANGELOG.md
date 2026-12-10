@@ -7,10 +7,14 @@ are not read beside the new ones: no alias, no fallback. The rename ships in `re
 
 | Old | New |
 |---|---|
-| `ARGUS_API_ENDPOINT` | `PLATFORM_ARGUS_API_URL` (base URL when `Base.Repo.argus.microservices.baseUrl` is not set) |
+| `ARGUS_API_ENDPOINT` | `PLATFORM_ARGUS_API_URL` (base URL; wins over `Base.Repo.argus.microservices.baseUrl`) |
 | `ARGUS_REQUEST_SETTINGS` (JSON) | no env variable: the setting `Base.Repo.argus.requestSettings` |
 | `ARGUS_TIMEOUT` | no env variable: the new setting `Base.Repo.argus.defaultTimeoutSeconds` |
 
+- **Changed (base URL):** `PLATFORM_ARGUS_API_URL` is a platform value and wins over the committed
+  `microservices.baseUrl`; the committed key is only the default where the env variable is unset or empty (1.x: the
+  config won over `ARGUS_API_ENDPOINT`). A host that commits a base URL and sets the env variable per deployment gets
+  the env value.
 - **Settings are no longer read from the environment.** `ARGUS_REQUEST_SETTINGS` is gone; its value goes into
   `requestSettings` of `config/app/Base/Repo/argus.php` (merged over `ArgusApiOperations::DEFAULT_REQUEST_SETTINGS`
   as before). ddd-argus never read an `ARGUS_TIMEOUT` variable; a host that kept one moves its value to

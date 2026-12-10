@@ -1,6 +1,6 @@
 ---
 name: ddd-module-argus-specialist
-description: "Create and use Argus external API repositories (ddd-argus): batched HTTP calls, caching, CRUD, entity conversion. Covers the ArgusLoad attribute, Base.Repo.argus config (baseUrl or env PLATFORM_ARGUS_API_URL, requestSettings, defaultTimeoutSeconds, auth, appendDebugFlags, trackingHeader, origin-scoped gateway tokens), header order (call headers win), METHOD-prefixed endpoints (others rejected before sending), timeouts (attribute, DEFAULT_ARGUS_TIMEOUT), cache TTLs, settle mode, per-operation status and headers, keeping non-2xx answers out of the cache, OpenAI response envelopes, external calls to foreign hosts (no app headers), private transport, duplicate questions, split execution, call journal, ArgusCacheInFlightComputation, ArgusTransportRecording, the worker reset. Use when integrating an external API via Argus, configuring its base URL, headers or a gateway token, a load hangs without timeout, a failed answer got cached, one failed call fails the batch, or recording and replaying Argus calls."
+description: "Create and use Argus external API repositories (ddd-argus): batched HTTP calls, caching, CRUD, entity conversion. Covers the ArgusLoad attribute, Base.Repo.argus config (env PLATFORM_ARGUS_API_URL over baseUrl, requestSettings, defaultTimeoutSeconds, auth, appendDebugFlags, trackingHeader, origin-scoped gateway tokens), header order (call headers win), METHOD-prefixed endpoints (others rejected before sending), timeouts (attribute, DEFAULT_ARGUS_TIMEOUT), cache TTLs, settle mode, per-operation status and headers, keeping non-2xx answers out of the cache, OpenAI response envelopes, external calls to foreign hosts (no app headers), private transport, duplicate questions, split execution, call journal, ArgusCacheInFlightComputation, ArgusTransportRecording, the worker reset. Use when integrating an external API via Argus, configuring its base URL, headers or a gateway token, a load hangs without timeout, a failed answer got cached, one failed call fails the batch, or recording and replaying Argus calls."
 metadata:
   author: mgamadeus
   version: "1.6.0"
@@ -78,7 +78,7 @@ class ArgusMyEntity extends MyEntity
 
 | Key | Meaning | Default |
 |---|---|---|
-| `microservices.baseUrl` | base URL of relative endpoints | env `PLATFORM_ARGUS_API_URL` (`ArgusApiOperations::BASE_URL_ENV_NAME`, platform value) |
+| `microservices.baseUrl` | default base URL of relative endpoints; env `PLATFORM_ARGUS_API_URL` (`ArgusApiOperations::BASE_URL_ENV_NAME`, platform value, set per deployment) wins over it | none |
 | `requestSettings` | request options (`headers`, …), merged over `ArgusApiOperations::DEFAULT_REQUEST_SETTINGS` | built-in headers |
 | `defaultTimeoutSeconds` | HTTP timeout of a call whose class and batch set none | `0` = none (`ArgusApiOperations::DEFAULT_TIMEOUT_SECONDS`) |
 | `auth` | bearer token of the account `Common.Cli.defaultAccountIdForCliOperations` on calls without own `Authorization` | `true` |
@@ -347,7 +347,7 @@ $argus->argusLoad();                                  // second pass — only th
   (use when the container is a search/aggregation node you already hold).
 - **`fromEntity()` in, `toEntity()` out** — the Argus repo is the loader; per-call parameters on children are set on the
   Argus child BEFORE the load; the plain entity tree is the result.
-- For AI children, set the budget owner (`ArgusChild::setDefaultAccountOrLocationForAiBudgetHandling(...)`) before the
+- For AI children, set the budget owner on the AI child class (`setDefaultAccountOrLocationForAiBudgetHandling(...)`, ddd-ai) before the
   load. Cache-bypass per call via `argusLoad(useArgusEntityCache: false, useApiACallCache: false)`.
 
 ## Response Parsing Helper

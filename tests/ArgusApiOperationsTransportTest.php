@@ -132,13 +132,9 @@ class ArgusApiOperationsTransportTest extends TestCase
         self::assertSame(7.5, $argusApiOperations->sentRequests[0]['options']['timeout']);
     }
 
-    public function testWithoutAConfiguredBaseUrlThePlatformEnvVariableIsTheBaseUrl(): void
+    public function testThePlatformEnvVariableWinsOverTheConfiguredBaseUrl(): void
     {
-        $argusConfig = self::ARGUS_CONFIG;
-        unset($argusConfig['microservices']);
-        ArgusConfigOverride::apply($argusConfig);
         $_ENV[ArgusApiOperations::BASE_URL_ENV_NAME] = 'https://platform-gateway.example.test/';
-        $_ENV['ARGUS_API_ENDPOINT'] = 'https://legacy-gateway.example.test/';
         try {
             $argusApiOperations = new TransportCapturingArgusApiOperations(new Response(200, [], '{}'));
             $this->addOperation($argusApiOperations, 'call-1', 'GET:/service/items');
@@ -147,6 +143,22 @@ class ArgusApiOperationsTransportTest extends TestCase
 
             self::assertSame('PLATFORM_ARGUS_API_URL', ArgusApiOperations::BASE_URL_ENV_NAME);
             self::assertSame('https://platform-gateway.example.test/service/items', (string)$this->sentRequest($argusApiOperations)->getUri());
+        } finally {
+            unset($_ENV[ArgusApiOperations::BASE_URL_ENV_NAME]);
+        }
+    }
+
+    public function testWithoutThePlatformEnvVariableTheConfiguredBaseUrlIsTheDefaultAndTheFormerNameIsIgnored(): void
+    {
+        $_ENV[ArgusApiOperations::BASE_URL_ENV_NAME] = '';
+        $_ENV['ARGUS_API_ENDPOINT'] = 'https://legacy-gateway.example.test/';
+        try {
+            $argusApiOperations = new TransportCapturingArgusApiOperations(new Response(200, [], '{}'));
+            $this->addOperation($argusApiOperations, 'call-1', 'GET:/service/items');
+
+            $argusApiOperations->execute();
+
+            self::assertSame('https://gateway.example.test/service/items', (string)$this->sentRequest($argusApiOperations)->getUri());
         } finally {
             unset($_ENV[ArgusApiOperations::BASE_URL_ENV_NAME], $_ENV['ARGUS_API_ENDPOINT']);
         }
