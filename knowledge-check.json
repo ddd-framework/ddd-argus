@@ -1,0 +1,10 @@
+{
+    "consistencyExceptions": [
+        {"pattern": "*SupportTicketAnalyzer", "reason": "host example classes of the naming convention in the skill"},
+        {"pattern": "*ChatMessageModeration", "reason": "host example classes of the naming convention in the skill"},
+        {"pattern": "*SupportEmailCleaned", "reason": "host example classes of the naming convention in the skill"},
+        {"pattern": "ArgusAILanguageModelTrait", "reason": "declared by mgamadeus/ddd-ai; the README shows the AI integration built on Argus"},
+        {"pattern": "AIModel*", "reason": "declared by mgamadeus/ddd-ai; the README shows the AI integration built on Argus"},
+        {"pattern": "AIPrompt*", "reason": "declared by mgamadeus/ddd-ai; the README shows the AI integration built on Argus"}
+    ]
+}
