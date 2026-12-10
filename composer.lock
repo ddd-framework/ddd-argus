@@ -2719,12 +2719,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/ddd-framework/ddd.git",
-                "reference": "e74d3d708148b7d813a70bd7d1ab8bddd61fbaae"
+                "reference": "b2876b5674eeb350079181384660fef830033fb3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/ddd-framework/ddd/zipball/e74d3d708148b7d813a70bd7d1ab8bddd61fbaae",
-                "reference": "e74d3d708148b7d813a70bd7d1ab8bddd61fbaae",
+                "url": "https://api.github.com/repos/ddd-framework/ddd/zipball/b2876b5674eeb350079181384660fef830033fb3",
+                "reference": "b2876b5674eeb350079181384660fef830033fb3",
                 "shasum": ""
             },
             "require": {
@@ -2821,7 +2821,7 @@
                 "issues": "https://github.com/ddd-framework/ddd/issues",
                 "source": "https://github.com/ddd-framework/ddd"
             },
-            "time": "2026-12-10T02:08:49+00:00"
+            "time": "2026-12-10T02:12:29+00:00"
         },
         {
             "name": "mockery/mockery",
