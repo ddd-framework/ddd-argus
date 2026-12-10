@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.0
 
 **BREAKING: major release 2.0.0.** Requires `mgamadeus/ddd` ^4.0 (its env names and settings standard). Old env names
 are not read beside the new ones: no alias, no fallback. The rename ships in `renames.json`.

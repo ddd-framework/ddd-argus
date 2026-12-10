@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "508e8a78ea937935a8d4d13bf80566c5",
+    "content-hash": "abccd607936c1fd467b777d5cd4ff8fd",
     "packages": [
         {
             "name": "beberlei/doctrineextensions",
@@ -2715,16 +2715,16 @@
         },
         {
             "name": "mgamadeus/ddd",
-            "version": "dev-env-cut",
+            "version": "4.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/ddd-framework/ddd.git",
-                "reference": "98104b359fa680eb57a05e67a59ecec58767a0c1"
+                "reference": "5dc75d8e84bb491411aec62d8c2d3986423f92d3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/ddd-framework/ddd/zipball/98104b359fa680eb57a05e67a59ecec58767a0c1",
-                "reference": "98104b359fa680eb57a05e67a59ecec58767a0c1",
+                "url": "https://api.github.com/repos/ddd-framework/ddd/zipball/5dc75d8e84bb491411aec62d8c2d3986423f92d3",
+                "reference": "5dc75d8e84bb491411aec62d8c2d3986423f92d3",
                 "shasum": ""
             },
             "require": {
@@ -2821,7 +2821,7 @@
                 "issues": "https://github.com/ddd-framework/ddd/issues",
                 "source": "https://github.com/ddd-framework/ddd"
             },
-            "time": "2026-12-10T02:14:50+00:00"
+            "time": "2026-12-10T06:08:36+00:00"
         },
         {
             "name": "mockery/mockery",
@@ -10722,18 +10722,9 @@
         }
     ],
     "packages-dev": [],
-    "aliases": [
-        {
-            "package": "mgamadeus/ddd",
-            "version": "dev-env-cut",
-            "alias": "4.0.0",
-            "alias_normalized": "4.0.0.0"
-        }
-    ],
+    "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {
-        "mgamadeus/ddd": 20
-    },
+    "stability-flags": {},
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {},
