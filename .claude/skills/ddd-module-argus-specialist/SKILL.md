@@ -3,7 +3,7 @@ name: ddd-module-argus-specialist
 description: "Create and use Argus external API repositories (ddd-argus): batched HTTP calls, caching, CRUD, entity conversion. Covers the ArgusLoad attribute, Base.Repo.argus config (env PLATFORM_ARGUS_API_URL over baseUrl, requestSettings, defaultTimeoutSeconds, auth, appendDebugFlags, trackingHeader, origin-scoped gateway tokens), header order (call headers win), METHOD-prefixed endpoints (others rejected before sending), timeouts (attribute, DEFAULT_ARGUS_TIMEOUT), cache TTLs, settle mode, per-operation status and headers, keeping non-2xx answers out of the cache, OpenAI response envelopes, external calls to foreign hosts (no app headers), private transport, duplicate questions, split execution, call journal, ArgusCacheInFlightComputation, ArgusTransportRecording, the worker reset. Use when integrating an external API via Argus, configuring its base URL, headers or a gateway token, a load hangs without timeout, a failed answer got cached, one failed call fails the batch, or recording and replaying Argus calls."
 metadata:
   author: mgamadeus
-  version: "2.0.0"
+  version: 2.0.1
   module: mgamadeus/ddd-argus
 ---
 

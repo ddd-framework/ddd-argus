@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.1
 
 - **fix(cache):** Argus cache keys carry the active database scope (`EntityManagerFactory::getActiveScopeCacheKeyPrefix()`
   inside the hashed part of `ArgusCache::getCacheKey()`), so a process that switches tenant databases never serves one
