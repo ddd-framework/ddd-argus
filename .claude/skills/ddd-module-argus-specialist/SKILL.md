@@ -255,6 +255,12 @@ failure.
 
 TTLs (passed to both levels; APC capped at one hour): `CACHE_TTL_TEN_MINUTES` (600), `CACHE_TTL_FIFTEEN_MINUTES` (900), `CACHE_TTL_THIRTY_MINUTES` (1800), `CACHE_TTL_ONE_HOUR` (3600), `CACHE_TTL_ONE_DAY` (86400), `CACHE_TTL_ONE_WEEK` (604800), `CACHE_TTL_ONE_MONTH` (2292000)
 
+**Cache keys:** `ArgusCache::getCacheKey($cacheKey)` = `ArgusCache__` + `md5(APP_ROOT_DIR . '_' . <scope prefix> .
+$cacheKey)`, the scope prefix being `EntityManagerFactory::getActiveScopeCacheKeyPrefix()` of `mgamadeus/ddd`: `''`
+without an active database scope (keys unchanged), the scope with one, so a worker that switches tenant databases
+never serves one tenant's cached answer (or pending marker) to another. Tenants are separated by the key, never by
+clearing the cache.
+
 ## Selective & Recursive Loading — ONE `argusLoad()` cascades through a tree of child Argus repos
 
 An Argus repo can hold CHILD Argus entities/sets. A SINGLE `argusLoad()` on the parent loads the parent AND the

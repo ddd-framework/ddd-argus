@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DDD\Domain\Base\Repo\Argus\Utils;
 
+use DDD\Domain\Base\Repo\DB\Doctrine\EntityManagerFactory;
 use DDD\Infrastructure\Cache\Cache as InfrastructureCache;
 
 /**
@@ -167,12 +168,18 @@ class ArgusCache
     }
 
     /**
-     * Returns cache key combined with prefix and APP_ROOT_DIR in order to avoid workspaces influencing each other
+     * Returns cache key combined with prefix and APP_ROOT_DIR in order to avoid workspaces influencing each other.
+     *
+     * The active database scope goes into the hashed part ({@see EntityManagerFactory::getActiveScopeCacheKeyPrefix()},
+     * `''` without a scope, so keys stay byte-identical): a cache key is built from `uniqueKey()`, which carries entity
+     * ids that repeat across tenant databases, and the call itself runs with the tenant's authentication, so an answer
+     * cached for one tenant is never served to another.
      * @param string $cacheKey
      * @return string
      */
     public static function getCacheKey(string $cacheKey): string
     {
-        return self::$defaultCachePrefix . '_' . md5(APP_ROOT_DIR . '_' . $cacheKey);
+        return self::$defaultCachePrefix . '_'
+            . md5(APP_ROOT_DIR . '_' . EntityManagerFactory::getActiveScopeCacheKeyPrefix() . $cacheKey);
     }
 }

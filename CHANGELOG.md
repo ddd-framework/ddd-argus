@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **fix(cache):** Argus cache keys carry the active database scope (`EntityManagerFactory::getActiveScopeCacheKeyPrefix()`
+  inside the hashed part of `ArgusCache::getCacheKey()`), so a process that switches tenant databases never serves one
+  tenant's cached answer or pending marker to another (keys come from `uniqueKey()`, whose entity ids repeat across
+  databases). Without an active scope every key is byte-identical to before. Requires `mgamadeus/ddd` ^4.1.0.
+  No host step.
+
 ## 2.0.0
 
 **BREAKING: major release 2.0.0.** Requires `mgamadeus/ddd` ^4.0 (its env names and settings standard). Old env names

@@ -16,7 +16,7 @@
         }
     ],
     "require": {
-        "mgamadeus/ddd": "^4.0",
+        "mgamadeus/ddd": "^4.1.0",
         "guzzlehttp/guzzle": "^7.5"
     },
     "require-dev": {
